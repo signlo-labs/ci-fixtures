@@ -1,0 +1,15 @@
+{
+  "name": "codegeist-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo repository of the Codegeist 2026 entry: a small module, one registered required check and seeded fixtures.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=tap \"test/*.test.js\"",
+    "required": "node --test checks/required.js"
+  }
+}

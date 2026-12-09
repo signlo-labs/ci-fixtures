@@ -1,0 +1,61 @@
+name: verify
+run-name: verify ${{ inputs.fixture }} ${{ inputs.candidate_sha }} ${{ inputs.nonce }}
+# Dispatch only. Inputs reach steps only through env and are checked first; no expression in a run block.
+on:
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: Fixture key such as DEMO-7
+        required: true
+        type: string
+      candidate_sha:
+        description: Full sha of the candidate commit named by refs/heads/candidate/<fixture>
+        required: true
+        type: string
+      nonce:
+        description: Thirty-two lowercase hex characters naming this dispatch
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # actions/checkout v7.0.1, pinned by its full commit sha
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: candidate
+        env:
+          FIXTURE: ${{ inputs.fixture }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          [[ "$FIXTURE" =~ ^DEMO-[0-9]+$ ]] || { echo "fixture refused"; exit 1; }
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "candidate_sha refused"; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "not dispatched on main"; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || { echo "checkout is not the dispatched commit"; exit 1; }
+          named="$(git rev-parse --verify --quiet "refs/remotes/origin/candidate/$FIXTURE^{commit}")" || { echo "no candidate ref for this fixture"; exit 1; }
+          [ "$named" = "$CANDIDATE_SHA" ] || { echo "candidate_sha is not the commit its candidate ref names"; exit 1; }
+          node tools/validate-candidate.js "$GITHUB_SHA" "$CANDIDATE_SHA"
+      - name: prepare
+        env:
+          NONCE: ${{ inputs.nonce }}
+        run: |
+          [[ "$NONCE" =~ ^[0-9a-f]{32}$ ]] || { echo "nonce refused"; exit 1; }
+          echo "nonce $NONCE"
+          tools/run-required.sh required "$GITHUB_SHA" "$GITHUB_SHA"
+      - name: required-script
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "candidate_sha refused"; exit 1; }
+          tools/run-required.sh required "$GITHUB_SHA" "$CANDIDATE_SHA"

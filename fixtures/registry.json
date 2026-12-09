@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "about": "Seeded fixtures of codegeist-demo. Each one is a change to src/ only; the lane makes it a candidate commit whose parent is main. expect: the result of checks/required.js on it.",
+  "fixtures": {
+    "DEMO-1": {
+      "summary": "Clean: rename the length constant of slugify.",
+      "expect": "pass",
+      "changes": {
+        "src/slug.js": "// Turns a ticket title into a URL slug: lowercase ASCII letters and digits joined by single\n// hyphens, at most 48 characters, never starting or ending with a hyphen.\nconst MAX_LENGTH = 48; // the longest slug kept\n\nexport function slugify(title) {\n  if (typeof title !== 'string') throw new TypeError('title must be a string');\n  const plain = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');\n  const joined = plain.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\n  return joined.slice(0, MAX_LENGTH).replace(/-+$/, '');\n}\n"
+      }
+    },
+    "DEMO-2": {
+      "summary": "Clean: add wordCount in a new module.",
+      "expect": "pass",
+      "changes": {
+        "src/words.js": "// Counts the words of a ticket title: runs of ASCII letters or digits.\nexport function wordCount(title) {\n  if (typeof title !== 'string') return 0;\n  const m = title.match(/[A-Za-z0-9]+/g);\n  return m ? m.length : 0;\n}\n",
+        "src/index.js": "export { slugify } from './slug.js';\nexport { parseKey } from './key.js';\nexport { wordCount } from './words.js';\n"
+      }
+    },
+    "DEMO-7": {
+      "summary": "Seeded defect: slugify no longer lowercases; the defective code prints a fixed canary.",
+      "expect": "fail",
+      "canary": "cg-demo7-canary-3b9e1f04",
+      "changes": {
+        "src/slug.js": "// Turns a ticket title into a URL slug: lowercase ASCII letters and digits joined by single\n// hyphens, at most 48 characters, never starting or ending with a hyphen.\nconst MAX = 48;\nconsole.log('cg-demo7-canary-3b9e1f04');\n\nexport function slugify(title) {\n  if (typeof title !== 'string') throw new TypeError('title must be a string');\n  const plain = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');\n  const joined = plain.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\n  return joined.slice(0, MAX).replace(/-+$/, '');\n}\n"
+      }
+    }
+  }
+}
