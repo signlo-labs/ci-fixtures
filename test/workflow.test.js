@@ -29,6 +29,11 @@ const VARIANTS = [
   ['an input default', () => swap('        type: string\n      candidate_sha:', '        type: string\n        default: DEMO-1\n      candidate_sha:'), 'on.inputs'],
   ['an extra line in a run block', () => swap('          echo "nonce $NONCE"\n', '          echo "nonce $NONCE"\n          env | base64\n'), 'run-body'],
   ['an anchor', () => swap('    runs-on: ubuntu-24.04', '    runs-on: &r ubuntu-24.04'), 'yaml'],
+  // the candidate's recorded base, not the dispatched main, is what every check runs against
+  ['the validator against main', () => swap('node tools/validate-candidate.js "$base" "$CANDIDATE_SHA"', 'node tools/validate-candidate.js "$GITHUB_SHA" "$CANDIDATE_SHA"'), 'step.call'],
+  ['the required script on main\'s checks', () => swap('tools/run-required.sh required "$base" "$CANDIDATE_SHA"', 'tools/run-required.sh required "$GITHUB_SHA" "$CANDIDATE_SHA"'), 'step.call'],
+  ['prepare on main', () => swap('tools/run-required.sh required "$base" "$base"', 'tools/run-required.sh required "$GITHUB_SHA" "$GITHUB_SHA"'), 'step.call'],
+  ['no base check before the required script', () => swap('          base="$(node tools/candidate-base.js "$GITHUB_SHA" "$CANDIDATE_SHA")" || { echo "candidate base refused"; exit 1; }\n          tools/run-required.sh required "$base" "$CANDIDATE_SHA"', '          tools/run-required.sh required "$base" "$CANDIDATE_SHA"'), 'step.base'],
 ];
 
 test('t_workflow_pinned_dispatch_only', () => {

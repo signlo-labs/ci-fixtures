@@ -45,17 +45,22 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || { echo "checkout is not the dispatched commit"; exit 1; }
           named="$(git rev-parse --verify --quiet "refs/remotes/origin/candidate/$FIXTURE^{commit}")" || { echo "no candidate ref for this fixture"; exit 1; }
           [ "$named" = "$CANDIDATE_SHA" ] || { echo "candidate_sha is not the commit its candidate ref names"; exit 1; }
-          node tools/validate-candidate.js "$GITHUB_SHA" "$CANDIDATE_SHA"
+          base="$(node tools/candidate-base.js "$GITHUB_SHA" "$CANDIDATE_SHA")" || { echo "candidate base refused"; exit 1; }
+          node tools/validate-candidate.js "$base" "$CANDIDATE_SHA"
       - name: prepare
         env:
           NONCE: ${{ inputs.nonce }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
         run: |
           [[ "$NONCE" =~ ^[0-9a-f]{32}$ ]] || { echo "nonce refused"; exit 1; }
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "candidate_sha refused"; exit 1; }
           echo "nonce $NONCE"
-          tools/run-required.sh required "$GITHUB_SHA" "$GITHUB_SHA"
+          base="$(node tools/candidate-base.js "$GITHUB_SHA" "$CANDIDATE_SHA")" || { echo "candidate base refused"; exit 1; }
+          tools/run-required.sh required "$base" "$base"
       - name: required-script
         env:
           CANDIDATE_SHA: ${{ inputs.candidate_sha }}
         run: |
           [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "candidate_sha refused"; exit 1; }
-          tools/run-required.sh required "$GITHUB_SHA" "$CANDIDATE_SHA"
+          base="$(node tools/candidate-base.js "$GITHUB_SHA" "$CANDIDATE_SHA")" || { echo "candidate base refused"; exit 1; }
+          tools/run-required.sh required "$base" "$CANDIDATE_SHA"

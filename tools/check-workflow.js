@@ -1,4 +1,5 @@
-// Checks .github/workflows/verify.yml against the rules of plan B2a: workflow_dispatch only, three
+// Checks .github/workflows/verify.yml against the rules of plan B2a (and, since the C1 review, the candidate's
+// recorded base: every check runs against it, tools/candidate-base.js): workflow_dispatch only, three
 // string inputs reaching steps only through env: and checked first, one job, no matrix, no
 // concurrency, runs-on ubuntu-24.04, timeout 10, contents read, no secret, every action pinned
 // by a full sha, no expression in a run: block. It reads a strict YAML subset (block mappings,
@@ -14,18 +15,21 @@ export const INPUTS = {
   NONCE: { input: 'nonce', guard: '[[ "$NONCE" =~ ^[0-9a-f]{32}$ ]] || { echo "nonce refused"; exit 1; }' },
 };
 export const STEP_NAMES = ['checkout', 'candidate', 'prepare', 'required-script'];
-const STEP_ENV = { candidate: ['FIXTURE', 'CANDIDATE_SHA'], prepare: ['NONCE'], 'required-script': ['CANDIDATE_SHA'] };
+const STEP_ENV = { candidate: ['FIXTURE', 'CANDIDATE_SHA'], prepare: ['NONCE', 'CANDIDATE_SHA'], 'required-script': ['CANDIDATE_SHA'] };
+// Each check runs against the candidate's recorded base, an ancestor of the dispatched main (tools/candidate-base.js):
+// the result is a function of (base, candidate) alone, so it does not change when main moves.
+const BASE_LINE = 'base="$(node tools/candidate-base.js "$GITHUB_SHA" "$CANDIDATE_SHA")" || { echo "candidate base refused"; exit 1; }';
 const STEP_CALLS = {
-  candidate: 'node tools/validate-candidate.js "$GITHUB_SHA" "$CANDIDATE_SHA"',
-  prepare: 'tools/run-required.sh required "$GITHUB_SHA" "$GITHUB_SHA"',
-  'required-script': 'tools/run-required.sh required "$GITHUB_SHA" "$CANDIDATE_SHA"',
+  candidate: 'node tools/validate-candidate.js "$base" "$CANDIDATE_SHA"',
+  prepare: 'tools/run-required.sh required "$base" "$base"',
+  'required-script': 'tools/run-required.sh required "$base" "$CANDIDATE_SHA"',
 };
 const PIN = /^actions\/checkout@[0-9a-f]{40}$/;
 // Each run block, pinned whole: nothing may be added before, between or after the checked lines.
 export const RUN_BODIES = {
-  "candidate": "[[ \"$FIXTURE\" =~ ^DEMO-[0-9]+$ ]] || { echo \"fixture refused\"; exit 1; }\n[[ \"$CANDIDATE_SHA\" =~ ^[0-9a-f]{40}$ ]] || { echo \"candidate_sha refused\"; exit 1; }\n[ \"$GITHUB_REF\" = \"refs/heads/main\" ] || { echo \"not dispatched on main\"; exit 1; }\n[ \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\" ] || { echo \"checkout is not the dispatched commit\"; exit 1; }\nnamed=\"$(git rev-parse --verify --quiet \"refs/remotes/origin/candidate/$FIXTURE^{commit}\")\" || { echo \"no candidate ref for this fixture\"; exit 1; }\n[ \"$named\" = \"$CANDIDATE_SHA\" ] || { echo \"candidate_sha is not the commit its candidate ref names\"; exit 1; }\nnode tools/validate-candidate.js \"$GITHUB_SHA\" \"$CANDIDATE_SHA\"\n",
-  "prepare": "[[ \"$NONCE\" =~ ^[0-9a-f]{32}$ ]] || { echo \"nonce refused\"; exit 1; }\necho \"nonce $NONCE\"\ntools/run-required.sh required \"$GITHUB_SHA\" \"$GITHUB_SHA\"\n",
-  "required-script": "[[ \"$CANDIDATE_SHA\" =~ ^[0-9a-f]{40}$ ]] || { echo \"candidate_sha refused\"; exit 1; }\ntools/run-required.sh required \"$GITHUB_SHA\" \"$CANDIDATE_SHA\"\n",
+  "candidate": "[[ \"$FIXTURE\" =~ ^DEMO-[0-9]+$ ]] || { echo \"fixture refused\"; exit 1; }\n[[ \"$CANDIDATE_SHA\" =~ ^[0-9a-f]{40}$ ]] || { echo \"candidate_sha refused\"; exit 1; }\n[ \"$GITHUB_REF\" = \"refs/heads/main\" ] || { echo \"not dispatched on main\"; exit 1; }\n[ \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\" ] || { echo \"checkout is not the dispatched commit\"; exit 1; }\nnamed=\"$(git rev-parse --verify --quiet \"refs/remotes/origin/candidate/$FIXTURE^{commit}\")\" || { echo \"no candidate ref for this fixture\"; exit 1; }\n[ \"$named\" = \"$CANDIDATE_SHA\" ] || { echo \"candidate_sha is not the commit its candidate ref names\"; exit 1; }\nbase=\"$(node tools/candidate-base.js \"$GITHUB_SHA\" \"$CANDIDATE_SHA\")\" || { echo \"candidate base refused\"; exit 1; }\nnode tools/validate-candidate.js \"$base\" \"$CANDIDATE_SHA\"\n",
+  "prepare": "[[ \"$NONCE\" =~ ^[0-9a-f]{32}$ ]] || { echo \"nonce refused\"; exit 1; }\n[[ \"$CANDIDATE_SHA\" =~ ^[0-9a-f]{40}$ ]] || { echo \"candidate_sha refused\"; exit 1; }\necho \"nonce $NONCE\"\nbase=\"$(node tools/candidate-base.js \"$GITHUB_SHA\" \"$CANDIDATE_SHA\")\" || { echo \"candidate base refused\"; exit 1; }\ntools/run-required.sh required \"$base\" \"$base\"\n",
+  "required-script": "[[ \"$CANDIDATE_SHA\" =~ ^[0-9a-f]{40}$ ]] || { echo \"candidate_sha refused\"; exit 1; }\nbase=\"$(node tools/candidate-base.js \"$GITHUB_SHA\" \"$CANDIDATE_SHA\")\" || { echo \"candidate base refused\"; exit 1; }\ntools/run-required.sh required \"$base\" \"$CANDIDATE_SHA\"\n",
 };
 
 export class YamlSubsetError extends Error {}
@@ -209,6 +213,7 @@ export function checkWorkflow(text) {
       const guards = runLines.slice(0, want.length);
       if (!sameSet(guards, want.map((k) => INPUTS[k].guard))) add('input-guard', `${s.name}: inputs not checked first`);
       if (STEP_CALLS[s.name] && !runLines.includes(STEP_CALLS[s.name])) add('step.call', s.name);
+      if (STEP_CALLS[s.name] && !(runLines.includes(BASE_LINE) && runLines.indexOf(BASE_LINE) < runLines.indexOf(STEP_CALLS[s.name]))) add('step.base', s.name);
       if (s.name === 'prepare' && runLines[want.length] !== 'echo "nonce $NONCE"') add('step.call', 'prepare echoes the nonce');
       if (RUN_BODIES[s.name] !== undefined && s.run !== RUN_BODIES[s.name]) add('run-body', s.name);
     }
