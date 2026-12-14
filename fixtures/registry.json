@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Seeded fixtures of codegeist-demo. Each one is a change to src/ only; the lane makes it a candidate commit whose parent is main. expect: the result of checks/required.js on it.",
+  "about": "Seeded fixtures. Each one is a change to src/ only, made into a candidate commit whose parent is main. expect: the result of checks/required.js on it.",
   "fixtures": {
     "DEMO-1": {
       "summary": "Clean: rename the length constant of slugify.",

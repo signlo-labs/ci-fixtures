@@ -1,9 +1,9 @@
 {
-  "name": "codegeist-demo",
+  "name": "ci-fixtures",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Demo repository of the Codegeist 2026 entry: a small module, one registered required check and seeded fixtures.",
+  "description": "A small JavaScript module, one registered required check and seeded fixtures.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20"

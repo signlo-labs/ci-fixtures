@@ -1,4 +1,4 @@
-// The registered required check of codegeist-demo. Plain node:test, no dependency. The verify
+// The registered required check of this repository. Plain node:test, no dependency. The verify
 // workflow runs it (through tools/run-required.sh) on main's src/ and on a candidate's src/.
 import test from 'node:test';
 import assert from 'node:assert/strict';

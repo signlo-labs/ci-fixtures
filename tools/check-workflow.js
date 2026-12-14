@@ -1,4 +1,4 @@
-// Checks .github/workflows/verify.yml against the rules of plan B2a (and, since the C1 review, the candidate's
+// Checks .github/workflows/verify.yml against its rules (and the candidate's
 // recorded base: every check runs against it, tools/candidate-base.js): workflow_dispatch only, three
 // string inputs reaching steps only through env: and checked first, one job, no matrix, no
 // concurrency, runs-on ubuntu-24.04, timeout 10, contents read, no secret, every action pinned
