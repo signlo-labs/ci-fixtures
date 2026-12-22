@@ -99,11 +99,14 @@ approved" to the transitions into Done, then use `DEMO-7` (the check fails, Done
   http 400) and a permission-scheme change ("Changing permission schemes is not allowed on the Jira
   free plan.", http 403). Use a Standard or Premium site, or a site where your account already
   holds Administer Projects. A Jira developer site has not been tested.
-- Production AI runtime: what we saw on our rehearsal site is explained by the Jira Free plan
-  permission limit above; the AI runtime was not shown to be faulty. Whether the production install offers "Quick demo"
-  (the required script plus two AI reviewers, offered only when the AI runtime is ready) has not
-  been measured, so we make no claim that it works or fails; judge with "Scripts only". The AI
-  reviewers are shown through the development test above.
+- Production AI runtime: measured on the production install on 22 December, on our own Jira
+  Standard site where our account holds Administer Projects: the set-up card offered both choices,
+  "Quick demo" and "Scripts only". Quick demo (the required script plus two AI reviewers) is offered
+  only when the AI runtime is ready, so the runtime was ready. We set up a project with Quick demo
+  and read back, through the Jira API, the "Crosscheck approved" validator on its transition into
+  Done. We have not run an AI review, a decision or a Done move on the production install: the AI
+  review result we show is the development test of 20 December above, and Jira refusing Done was
+  measured on staging on 21 December.
 - The validator works on company-managed projects only. Team-managed projects offer no workflow
   validator.
 - Each installation makes at most 8 new verify runs. After that, the panel shows the previously
