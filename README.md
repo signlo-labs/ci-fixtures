@@ -18,6 +18,86 @@ The demo issues the app creates match the candidate branches here:
 
 Devpost page: (link added at submission)
 
+**Who reviews your AI reviewers?** Measure AI reviews. Trust human decisions.
+
+## The problem
+
+Teams now get code review findings from several AI reviewers. Nobody measures which reviewer is
+right, what each one costs, or whether a person actually decided before work was marked Done. An AI
+verdict can end up acting like an approval without anyone owning it.
+
+## The solution
+
+Crosscheck puts the review inside the Jira issue, where the team already decides that work is done:
+
+1. A required script runs first (this repository's `verify.yml`). If it fails, no AI reviewer is
+   asked and nothing is spent.
+2. Optionally, AI reviewers give findings, shown side by side with what each one cost. Their findings
+   count as useful or as false alarms only when a person labels them.
+3. A person with the project's decide permission chooses Approve, Revise or Stop, with a written
+   reason. Apps and bots are refused. Each decision writes a receipt, linked by sha-256 hash to the
+   one before.
+4. A Jira workflow validator, "Crosscheck approved", refuses Done unless the latest round is approved
+   and its evidence has not changed.
+
+## Architecture
+
+- A Forge app (runtime `nodejs22.x`) on Jira Cloud. The app keeps its rounds, decisions, receipts and
+  review setups in Forge storage on the customer's site.
+- Two outside hosts only: `api.github.com`, to request the required-script run in this repository and
+  read its result line, and `api.anthropic.com`, only when a review setup lists AI reviewers. Before
+  any AI call, the app checks spend caps of 100 cents a run, 100 cents a day per installation and
+  6000 cents in total.
+- This repository is the sandbox of the required check. Its workflow runs on dispatch only, with
+  read-only permissions, and runs the check in a container with no network.
+
+## Forge integration
+
+Modules: `jira:issuePanel` (the review panel), `jira:projectPage` (set-up), `jira:workflowValidator`
+("Crosscheck approved" on transitions into Done), `jira:dashboardGadget`, `rovo:agent` and `rovo:mcp`
+(read-only status tools), plus a "Connected work" card that reads the Teamwork Graph as the viewing
+user. Storage uses conditional transactions and create-if-absent writes.
+
+## Testing
+
+Judges follow the testing instructions on the Devpost submission (the judge guide). They are not
+repeated here. In short: install the app on a site where you are an organization admin, open "AI
+Crosscheck" in a disposable company-managed project, choose "Scripts only", add "Crosscheck
+approved" to the transitions into Done, then use `DEMO-7` (the check fails, Done is refused) and
+`DEMO-1` (the check passes, a person approves, Done is allowed). This repository's own tests: see
+"Running locally" below.
+
+## Verified capabilities and their evidence
+
+- Required check before any AI call: built and tested. `DEMO-7` is seeded to fail and `DEMO-1` to
+  pass (`fixtures/registry.json`); a failed check asks no AI reviewer.
+- Two AI reviewers on `DEMO-3`: measured on our development site on 20 December 2026 (commit
+  `35dea313`, verified run 49850911749). Both returned Revise, 0.01 USD each. No person has labelled
+  those findings yet.
+- Done enforcement: measured on staging on 21 December 2026, on build `0b68d22e`, in a
+  company-managed project on the simplified workflow. Jira refused Done with no round, with an open
+  round, after Stop or Revise, after a review setup change and after a newer round. It allowed Done
+  after a current Approve. The decisions in that test were scripted demo input, not a person's own
+  judgment.
+- Receipt chain: "Verify the chain" checks every stored receipt against its hash and its link to the
+  one before.
+
+## Known limitations
+
+- Install as an organization admin. The app reads Teamwork Graph, which Atlassian lets only
+  organization admins install.
+- Not live: the Rovo agent, the MCP tools and the Teamwork Graph card are built and tested offline.
+  No live Rovo question, MCP client session or Teamwork Graph read has been shown.
+- Done enforcement was measured on staging only, not on the production install.
+- Production AI runtime: the production install currently offers "Scripts only". The "Quick demo"
+  choice (the required script plus two AI reviewers) is offered only when the AI runtime is
+  configured, and it is not available on production. The AI reviewers are shown through the
+  development test above.
+- The validator works on company-managed projects only. Team-managed projects offer no workflow
+  validator.
+- Each installation makes at most 8 new verify runs. After that, the panel shows the previously
+  verified result of the same commit, labelled as such.
+
 ## About this repository
 
 A small JavaScript project with seeded fixtures and a dispatch-only check workflow.
