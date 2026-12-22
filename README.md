@@ -1,5 +1,25 @@
 # ci-fixtures
 
+## Signlo AI Crosscheck for Jira: the public demo repository
+
+This is the public demo repository of Signlo AI Crosscheck for Jira, an app built on Atlassian Forge.
+Crosscheck reads this repository's required check: for a demo issue, the app asks for a run of
+`verify.yml` on the issue's candidate commit and reads its one result line before any AI reviewer is asked
+or any person can approve.
+
+The demo issues the app creates match the candidate branches here:
+
+- `DEMO-1`: a clean change (rename the length constant of `slugify`). The required check passes.
+- `DEMO-3`: add a public link for each ticket (commit `35dea313` on `candidate/DEMO-3`). The required
+  check passes, but the link is built from the title, so it changes when the title is edited: a
+  requirement defect that the required check does not catch.
+- `DEMO-7`: a seeded defect (`slugify` no longer lowercases). The required check fails, so no AI reviewer
+  is asked.
+
+Devpost page: (link added at submission)
+
+## About this repository
+
 A small JavaScript project with seeded fixtures and a dispatch-only check workflow.
 
 ## Contents
