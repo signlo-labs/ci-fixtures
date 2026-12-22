@@ -61,8 +61,11 @@ user. Storage uses conditional transactions and create-if-absent writes.
 ## Testing
 
 Judges follow the testing instructions on the Devpost submission (the judge guide). They are not
-repeated here. In short: install the app on a site where you are an organization admin, open "AI
-Crosscheck" in a disposable company-managed project, choose "Scripts only", add "Crosscheck
+repeated here. You need Administer Projects on a company-managed Jira project. On the Jira Free
+plan nobody can be given it (Jira refuses role and permission-scheme changes), so use a Standard or
+Premium site, or a site where your account already holds Administer Projects. In short: install the
+app on a site where you are an organization admin, open "AI Crosscheck" in a disposable
+company-managed project, choose "Scripts only", add "Crosscheck
 approved" to the transitions into Done, then use `DEMO-7` (the check fails, Done is refused) and
 `DEMO-1` (the check passes, a person approves, Done is allowed). This repository's own tests: see
 "Running locally" below.
@@ -89,10 +92,18 @@ approved" to the transitions into Done, then use `DEMO-7` (the check fails, Done
 - Not live: the Rovo agent, the MCP tools and the Teamwork Graph card are built and tested offline.
   No live Rovo question, MCP client session or Teamwork Graph read has been shown.
 - Done enforcement was measured on staging only, not on the production install.
-- Production AI runtime: the production install currently offers "Scripts only". The "Quick demo"
-  choice (the required script plus two AI reviewers) is offered only when the AI runtime is
-  configured, and it is not available on production. The AI reviewers are shown through the
-  development test above.
+- Administer Projects is required. Crosscheck needs it on a company-managed project to set up and
+  to record decisions; without it the panel shows only "Set up this project". On the Jira Free plan
+  nobody can be given it: on our own Jira Software Free site (22 December) Jira refused a role
+  change ("You can't update role actors for this project as it's on the Jira Software Free plan",
+  http 400) and a permission-scheme change ("Changing permission schemes is not allowed on the Jira
+  free plan.", http 403). Use a Standard or Premium site, or a site where your account already
+  holds Administer Projects. A Jira developer site has not been tested.
+- Production AI runtime: what we saw on our rehearsal site is explained by the Jira Free plan
+  permission limit above; the AI runtime was not shown to be faulty. Whether the production install offers "Quick demo"
+  (the required script plus two AI reviewers, offered only when the AI runtime is ready) has not
+  been measured, so we make no claim that it works or fails; judge with "Scripts only". The AI
+  reviewers are shown through the development test above.
 - The validator works on company-managed projects only. Team-managed projects offer no workflow
   validator.
 - Each installation makes at most 8 new verify runs. After that, the panel shows the previously
